@@ -286,34 +286,62 @@ test("quantity editing rejects invalid typing and paste while allowing grouped p
   await expect(input).toHaveAttribute("inputmode", "numeric");
 });
 
-for (const additionalCurrency of [false, true]) test(`five digit denominations and large totals fit on mobile (${additionalCurrency ? "two currencies" : "one currency"})`, async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto("/onboarding");
-  await page.getByLabel("Currency name").fill("Peso");
-  await page.getByLabel("Symbol").fill("$");
-  await page.getByLabel("Currency code").fill("CUP");
-  await page.getByLabel("Denominations (semicolon separated)").fill("20,000; 1");
-  if (additionalCurrency) {
-    await page.getByRole("button", { name: "Add another currency" }).click();
-    await page.getByLabel("Currency name").nth(1).fill("Dollar");
-    await page.getByLabel("Symbol").nth(1).fill("$");
-    await page.getByLabel("Currency code").nth(1).fill("USD");
-    await page.getByLabel("Denominations (semicolon separated)").nth(1).fill("10; 1");
+// Temporary CI diagnostics for the existing currency geometry tests; not for merge.
+async function logCurrencyDiagnostics(page: Page, stage: string) {
+  try {
+    const dom = await page.evaluate(() => ({
+      url: location.href,
+      fieldsets: [...document.querySelectorAll("fieldset")].map((node) => node.outerHTML),
+      headings: [...document.querySelectorAll("h1, h2, h3, h4, h5, h6, [role=heading]")].map((node) => node.outerHTML),
+      inputs: [...document.querySelectorAll("input")].map((node) => ({ html: node.outerHTML, value: node.value })),
+    }));
+    console.log(`[currency diagnostic: ${stage}] DOM`, JSON.stringify(dom));
+    const groups = page.getByRole("group");
+    const groupCount = await groups.count();
+    const groupSnapshots = await Promise.all(Array.from({ length: groupCount }, (_, index) => groups.nth(index).ariaSnapshot()));
+    const pesoGroupCount = await page.getByRole("group", { name: "Peso (CUP)" }).count();
+    console.log(`[currency diagnostic: ${stage}] groups`, JSON.stringify({
+      groupCount, pesoGroupCount, groupSnapshots,
+    }));
+  } catch (error) {
+    console.log(`[currency diagnostic: ${stage}] collection failed; URL: ${page.url()}`, error);
   }
-  await page.getByRole("button", { name: "Save configuration" }).click();
-  await page.goto("/count/new");
-  await page.getByLabel("$20,000 quantity").fill("99999999");
-  const geometry = await page.getByRole("group", { name: "Peso (CUP)" }).evaluate((fieldset) => {
-    const label = fieldset.querySelector<HTMLElement>(".denomination-value")!;
-    const total = fieldset.querySelector<HTMLElement>(".currency-total")!;
-    return { labelFits: label.scrollWidth <= label.clientWidth && label.scrollHeight <= label.clientHeight,
-      labelHeight: label.getBoundingClientRect().height, totalFont: getComputedStyle(total).fontSize,
-      totalFits: total.scrollWidth <= total.clientWidth };
-  });
-  expect(geometry.labelFits).toBe(true);
-  expect(geometry.labelHeight).toBeLessThan(60);
-  expect(parseFloat(geometry.totalFont)).toBeGreaterThanOrEqual(16);
-  expect(geometry.totalFits).toBe(true);
+}
+
+for (const additionalCurrency of [false, true]) test(`five digit denominations and large totals fit on mobile (${additionalCurrency ? "two currencies" : "one currency"})`, async ({ page }) => {
+  try {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/onboarding");
+    await page.getByLabel("Currency name").fill("Peso");
+    await page.getByLabel("Symbol").fill("$");
+    await page.getByLabel("Currency code").fill("CUP");
+    await page.getByLabel("Denominations (semicolon separated)").fill("20,000; 1");
+    if (additionalCurrency) {
+      await page.getByRole("button", { name: "Add another currency" }).click();
+      await page.getByLabel("Currency name").nth(1).fill("Dollar");
+      await page.getByLabel("Symbol").nth(1).fill("$");
+      await page.getByLabel("Currency code").nth(1).fill("USD");
+      await page.getByLabel("Denominations (semicolon separated)").nth(1).fill("10; 1");
+    }
+    await page.getByRole("button", { name: "Save configuration" }).click();
+    await page.goto("/count/new");
+    await page.getByLabel("$20,000 quantity").fill("99999999");
+    await logCurrencyDiagnostics(page, "after fill");
+    const geometry = await page.getByRole("group", { name: "Peso (CUP)" }).evaluate((fieldset) => {
+      const label = fieldset.querySelector<HTMLElement>(".denomination-value")!;
+      const total = fieldset.querySelector<HTMLElement>(".currency-total")!;
+      return { labelFits: label.scrollWidth <= label.clientWidth && label.scrollHeight <= label.clientHeight,
+        labelHeight: label.getBoundingClientRect().height, totalFont: getComputedStyle(total).fontSize,
+        totalFits: total.scrollWidth <= total.clientWidth };
+    });
+    expect(geometry.labelFits).toBe(true);
+    expect(geometry.labelHeight).toBeLessThan(60);
+    expect(parseFloat(geometry.totalFont)).toBeGreaterThanOrEqual(16);
+    expect(geometry.totalFits).toBe(true);
+  } catch (error) {
+    await logCurrencyDiagnostics(page, "failure");
+    throw error;
+  }
 });
 
 test("large quantities remain visible without overflowing their mobile row", async ({ page }) => {

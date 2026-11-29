@@ -47,6 +47,7 @@ jobs:
       pull-requests: read
       checks: read
       statuses: read
+      actions: read
     concurrency:
       group: prepared-release-publication
       cancel-in-progress: false

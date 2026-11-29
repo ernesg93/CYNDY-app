@@ -79,6 +79,7 @@ class PublicationTests(unittest.TestCase):
         self.assertIn("vars.RELEASE_PUBLICATION_ENABLED == 'true'", workflow)
         self.assertIn('skip-github-release: true', workflow)
         self.assertIn('cancel-in-progress: false', workflow)
+        self.assertIn('      actions: read', workflow)
         self.assertNotIn('pull_request_target:', workflow)
 
     def test_rejects_non_dispatch_without_side_effects(self):

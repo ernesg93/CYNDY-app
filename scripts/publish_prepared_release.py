@@ -66,7 +66,7 @@ def main():
     if lock['version'] != args.version or lock['packages']['']['version'] != args.version:
         raise RuntimeError('lockfile version mismatch')
     changelog = git_file(args.commit, 'app/CHANGELOG.md')
-    match = re.search(r'^## \[' + re.escape(args.version) + r'\][^\n]*\n(.*?)(?=^## \[|\Z)', changelog, re.M | re.S)
+    match = re.search(r'^## \[' + re.escape(args.version) + r'\][^\n]*\n(.*?)(?=^#{1,2} |\Z)', changelog, re.M | re.S)
     if not match or not match.group(1).strip():
         raise RuntimeError('version changelog not found or empty')
     # `gh release create` must never create a tag implicitly: create-ref is atomic

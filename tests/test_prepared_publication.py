@@ -22,7 +22,7 @@ if name == 'git':
     if path == '.release-please-manifest.json': data = json.dumps({'app': '0.1.0' if scenario == 'manifest' else version})
     elif path == 'app/package.json': data = json.dumps({'version': '0.1.0' if scenario == 'package' else version})
     elif path == 'app/package-lock.json': data = json.dumps({'version': version, 'packages': {'': {'version': '0.1.0' if scenario == 'lock' else version}}})
-    else: data = '# Changelog\n\n## [0.2.0] (2026-01-01)\n\n* A reviewed change\n\n## [0.1.0]\n* Previous\n' if scenario != 'notes' else '# Changelog\n'
+    else: data = '# Changelog\n\n## [0.2.0] (2026-01-01)\n\n* A reviewed change\n\n## 0.1.0\n* Previous\n' if scenario != 'notes' else '# Changelog\n'
     print(data)
 elif args[:2] == ['api', '--method']:
     if scenario == 'collision':
@@ -33,7 +33,9 @@ elif args[:2] == ['pr', 'view']:
     if scenario == 'checks': checks[-1]['conclusion'] = 'FAILURE'
     print(json.dumps({'headRefOid': 'b' * 40, 'statusCheckRollup': checks}))
 elif args[:2] == ['release', 'create']:
-    sys.stdin.read()
+    notes = sys.stdin.read()
+    if '* Previous' in notes:
+        print('previous version leaked into release notes', file=sys.stderr); sys.exit(1)
     if scenario == 'release-fails': print('creation failed', file=sys.stderr); sys.exit(1)
     pathlib.Path(os.environ['CALLS'] + '.created').touch()
     print('created')

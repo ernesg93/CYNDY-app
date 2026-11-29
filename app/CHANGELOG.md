@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.2.0](https://github.com/ernesg93/CYNDY-app/compare/v0.1.0...v0.2.0) (2026-11-29)
+
+
+### Features
+
+* **history:** simplify saved count details ([8a08923](https://github.com/ernesg93/CYNDY-app/commit/8a089232c52dc2c9a953a78fdd1c5368ffd3e6f5))
+* **history:** simplify saved count details ([9271f3c](https://github.com/ernesg93/CYNDY-app/commit/9271f3c759ce4df2a4df512d8ae3ef41988ea99c))
+* show packaged version in header ([6d527bc](https://github.com/ernesg93/CYNDY-app/commit/6d527bcde7b2c99cd50b7bcf13cc5743ba509b0e))
+
+
+### Bug Fixes
+
+* prevent mobile header overlap ([6ed74eb](https://github.com/ernesg93/CYNDY-app/commit/6ed74eb3fa7c7757f9b4349f9cc2a32e26178d17))
+* reserve mobile header space for wider versions ([ccb0db3](https://github.com/ernesg93/CYNDY-app/commit/ccb0db3c4ea04515565274980349d1fd97a160a9))
+* stabilize mobile header and currency setup tests ([4eaaf9f](https://github.com/ernesg93/CYNDY-app/commit/4eaaf9f7f8869c9bcbee1e4423c2def8f8559bd7))
+
 ## 0.1.0 (2026-11-24)
 
 

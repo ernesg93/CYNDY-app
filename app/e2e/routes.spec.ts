@@ -286,34 +286,119 @@ test("quantity editing rejects invalid typing and paste while allowing grouped p
   await expect(input).toHaveAttribute("inputmode", "numeric");
 });
 
-for (const additionalCurrency of [false, true]) test(`five digit denominations and large totals fit on mobile (${additionalCurrency ? "two currencies" : "one currency"})`, async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto("/onboarding");
-  await page.getByLabel("Currency name").fill("Peso");
-  await page.getByLabel("Symbol").fill("$");
-  await page.getByLabel("Currency code").fill("CUP");
-  await page.getByLabel("Denominations (semicolon separated)").fill("20,000; 1");
-  if (additionalCurrency) {
-    await page.getByRole("button", { name: "Add another currency" }).click();
-    await page.getByLabel("Currency name").nth(1).fill("Dollar");
-    await page.getByLabel("Symbol").nth(1).fill("$");
-    await page.getByLabel("Currency code").nth(1).fill("USD");
-    await page.getByLabel("Denominations (semicolon separated)").nth(1).fill("10; 1");
+// Temporary CI diagnostics for the existing currency geometry tests; not for merge.
+async function logCurrencyDiagnostics(page: Page, stage: string) {
+  try {
+    const dom = await page.evaluate(() => ({
+      url: location.href,
+      fieldsets: [...document.querySelectorAll("fieldset")].map((node) => node.outerHTML),
+      headings: [...document.querySelectorAll("h1, h2, h3, h4, h5, h6, [role=heading]")].map((node) => node.outerHTML),
+      inputs: [...document.querySelectorAll("input")].map((node) => ({ html: node.outerHTML, value: node.value })),
+    }));
+    console.log(`[currency diagnostic: ${stage}] DOM`, JSON.stringify(dom));
+    const groups = page.getByRole("group");
+    const groupCount = await groups.count();
+    const groupSnapshots = await Promise.all(Array.from({ length: groupCount }, (_, index) => groups.nth(index).ariaSnapshot()));
+    const pesoGroupCount = await page.getByRole("group", { name: "Peso (CUP)" }).count();
+    console.log(`[currency diagnostic: ${stage}] groups`, JSON.stringify({
+      groupCount, pesoGroupCount, groupSnapshots,
+    }));
+  } catch (error) {
+    console.log(`[currency diagnostic: ${stage}] collection failed; URL: ${page.url()}`, error);
   }
-  await page.getByRole("button", { name: "Save configuration" }).click();
-  await page.goto("/count/new");
-  await page.getByLabel("$20,000 quantity").fill("99999999");
-  const geometry = await page.getByRole("group", { name: "Peso (CUP)" }).evaluate((fieldset) => {
-    const label = fieldset.querySelector<HTMLElement>(".denomination-value")!;
-    const total = fieldset.querySelector<HTMLElement>(".currency-total")!;
-    return { labelFits: label.scrollWidth <= label.clientWidth && label.scrollHeight <= label.clientHeight,
-      labelHeight: label.getBoundingClientRect().height, totalFont: getComputedStyle(total).fontSize,
-      totalFits: total.scrollWidth <= total.clientWidth };
+}
+
+// Temporary timing probe: log classifications only, never IndexedDB values or URLs.
+async function traceCurrencyTransactions(page: Page) {
+  page.on("console", (message) => {
+    if (message.text().startsWith("[currency timing]")) console.log(message.text());
   });
-  expect(geometry.labelFits).toBe(true);
-  expect(geometry.labelHeight).toBeLessThan(60);
-  expect(parseFloat(geometry.totalFont)).toBeGreaterThanOrEqual(16);
-  expect(geometry.totalFits).toBe(true);
+  page.on("framenavigated", (frame) => {
+    if (frame === page.mainFrame()) console.log(`[currency timing] ${Date.now()} main-frame navigated`);
+  });
+  await page.addInitScript(() => {
+    const log = (event: string) => console.log(`[currency timing] ${Date.now()} ${Math.round(performance.now())} ${event}`);
+    const route = location.pathname === "/onboarding" ? "onboarding" : location.pathname === "/count/new" ? "count" : "other";
+    log(`document ${route} init`);
+    for (const event of ["DOMContentLoaded", "visibilitychange", "pagehide", "beforeunload", "unload"] as const) {
+      window.addEventListener(event, () => log(`document ${route} ${event}`));
+    }
+    let nextId = 0;
+    const ids = new WeakMap<IDBTransaction, number>();
+    const transaction = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function (...args) {
+      const result = transaction.apply(this, args);
+      if (this.name === "cyndy" && result.objectStoreNames.contains("settings")) {
+        const id = ++nextId;
+        ids.set(result, id);
+        log(`transaction ${id} ${result.mode} created`);
+        for (const event of ["complete", "abort", "error"] as const) {
+          result.addEventListener(event, () => log(`transaction ${id} ${event}`));
+        }
+      }
+      return result;
+    };
+    const get = IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get = function (key) {
+      const request = get.call(this, key);
+      const id = ids.get(this.transaction);
+      if (id !== undefined && this.name === "settings" && key === "currency-configurations") {
+        log(`transaction ${id} config get returned request`);
+        request.addEventListener("success", () => log(`transaction ${id} config get success ${request.result === undefined ? "missing" : "present"}`));
+        request.addEventListener("error", () => log(`transaction ${id} config get error`));
+      }
+      return request;
+    };
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (value, key) {
+      const request = key === undefined ? put.call(this, value) : put.call(this, value, key);
+      const id = ids.get(this.transaction);
+      if (id !== undefined && this.name === "settings" && value?.key === "currency-configurations") {
+        log(`transaction ${id} config put returned request`);
+        request.addEventListener("success", () => log(`transaction ${id} config put success`));
+        request.addEventListener("error", () => log(`transaction ${id} config put error`));
+      }
+      return request;
+    };
+  });
+}
+
+for (const additionalCurrency of [false, true]) test(`five digit denominations and large totals fit on mobile (${additionalCurrency ? "two currencies" : "one currency"})`, async ({ page }) => {
+  try {
+    await traceCurrencyTransactions(page);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/onboarding");
+    await page.getByLabel("Currency name").fill("Peso");
+    await page.getByLabel("Symbol").fill("$");
+    await page.getByLabel("Currency code").fill("CUP");
+    await page.getByLabel("Denominations (semicolon separated)").fill("20,000; 1");
+    if (additionalCurrency) {
+      await page.getByRole("button", { name: "Add another currency" }).click();
+      await page.getByLabel("Currency name").nth(1).fill("Dollar");
+      await page.getByLabel("Symbol").nth(1).fill("$");
+      await page.getByLabel("Currency code").nth(1).fill("USD");
+      await page.getByLabel("Denominations (semicolon separated)").nth(1).fill("10; 1");
+    }
+    await page.getByRole("button", { name: "Save configuration" }).click();
+    console.log(`[currency timing] ${Date.now()} save click returned; count navigation requested`);
+    await page.goto("/count/new");
+    await page.getByLabel("$20,000 quantity").fill("99999999");
+    await logCurrencyDiagnostics(page, "after fill");
+    const geometry = await page.getByRole("group", { name: "Peso (CUP)" }).evaluate((fieldset) => {
+      const label = fieldset.querySelector<HTMLElement>(".denomination-value")!;
+      const total = fieldset.querySelector<HTMLElement>(".currency-total")!;
+      return { labelFits: label.scrollWidth <= label.clientWidth && label.scrollHeight <= label.clientHeight,
+        labelHeight: label.getBoundingClientRect().height, totalFont: getComputedStyle(total).fontSize,
+        totalFits: total.scrollWidth <= total.clientWidth };
+    });
+    expect(geometry.labelFits).toBe(true);
+    expect(geometry.labelHeight).toBeLessThan(60);
+    expect(parseFloat(geometry.totalFont)).toBeGreaterThanOrEqual(16);
+    expect(geometry.totalFits).toBe(true);
+  } catch (error) {
+    await logCurrencyDiagnostics(page, "failure");
+    throw error;
+  }
 });
 
 test("large quantities remain visible without overflowing their mobile row", async ({ page }) => {

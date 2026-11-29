@@ -6,7 +6,7 @@ on:
 permissions: {}
 jobs:
   release:
-    if: ${{ vars.RELEASE_PLEASE_ENABLED == 'true' && github.ref == 'refs/heads/release-preparation' }}
+    if: ${{ vars.RELEASE_PREPARATION_ENABLED == 'true' && github.ref == 'refs/heads/release-preparation' }}
     runs-on: ubuntu-latest
     steps:
       - name: Create GitHub App installation token
@@ -23,4 +23,4 @@ jobs:
         with:
           token: ${{ steps.app-token.outputs.token }}
           target-branch: release-preparation
-          skip-github-release: false
+          skip-github-release: true

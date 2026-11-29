@@ -16,6 +16,14 @@ The proposed configuration generates release proposals on `release-preparation` 
 
 This is a migration plan, not evidence that the proposal-only workflow, its PR lifecycle, version calculation, publication or promotion has been tested remotely. No credential changes are required by this configuration.
 
+## Explicit prepared-release publisher (candidate; not activated)
+
+The candidate publisher adds a `publish` operation to the existing manually dispatched Release Please workflow. It is separately guarded by `RELEASE_PUBLICATION_ENABLED=true` and accepts the expected version, preparation merge commit and merged release PR number. A normal preparation dispatch defaults to `prepare`; push events cannot publish. Do not enable or dispatch publication without a separate owner decision. This candidate has not been verified against the live GitHub Actions runtime.
+
+Before dispatch, review the release PR and its required checks, separately authorize and merge it into `release-preparation`, then identify the exact merge commit and version. The publisher refuses a different branch or dispatch commit, an unmerged or non-pending release PR, failed or missing required checks, mismatched manifest/package/lock versions, absent release notes, an existing GitHub Release, or an existing tag. It creates a tag for the exact commit and a non-latest GitHub Release from its changelog section; it then reads both back. Publishing does not merge into `main` or demonstrate a production deployment.
+
+Tag creation and release creation are separate operations. If any operation or readback fails, stop and inspect the tag, release and workflow log; do not retry blindly, move or delete the tag. The publisher does not automatically change Release Please's pending label. Its compatibility with a subsequent release proposal, the workflow dispatch inputs when the default-branch version differs, and recovery from partial publication require an isolated runtime rehearsal before this mechanism is suitable for activation. Never use #83 or #90 for a rehearsal.
+
 ## Version automation
 
 Historically, Release Please was active in CYNDY, and version `0.1.0` was published from the merged release PR on 2026-11-24. Check the workflow, PRs and tags before acting; this is a dated observation, not a guarantee of current state. The proposed preparation workflow runs its job only when repository variable `RELEASE_PREPARATION_ENABLED` is explicitly `true`; it is otherwise disabled. The old main workflow uses `RELEASE_PLEASE_ENABLED` instead. Cloudflare continues to deploy each merge to `main`; a GitHub Release is a separate version record, not a deployment gate.

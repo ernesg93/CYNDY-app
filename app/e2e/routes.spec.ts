@@ -308,8 +308,64 @@ async function logCurrencyDiagnostics(page: Page, stage: string) {
   }
 }
 
+// Temporary timing probe: log classifications only, never IndexedDB values or URLs.
+async function traceCurrencyTransactions(page: Page) {
+  page.on("console", (message) => {
+    if (message.text().startsWith("[currency timing]")) console.log(message.text());
+  });
+  page.on("framenavigated", (frame) => {
+    if (frame === page.mainFrame()) console.log(`[currency timing] ${Date.now()} main-frame navigated`);
+  });
+  await page.addInitScript(() => {
+    const log = (event: string) => console.log(`[currency timing] ${Date.now()} ${Math.round(performance.now())} ${event}`);
+    const route = location.pathname === "/onboarding" ? "onboarding" : location.pathname === "/count/new" ? "count" : "other";
+    log(`document ${route} init`);
+    for (const event of ["DOMContentLoaded", "visibilitychange", "pagehide", "beforeunload", "unload"] as const) {
+      window.addEventListener(event, () => log(`document ${route} ${event}`));
+    }
+    let nextId = 0;
+    const ids = new WeakMap<IDBTransaction, number>();
+    const transaction = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function (...args) {
+      const result = transaction.apply(this, args);
+      if (this.name === "cyndy" && result.objectStoreNames.contains("settings")) {
+        const id = ++nextId;
+        ids.set(result, id);
+        log(`transaction ${id} ${result.mode} created`);
+        for (const event of ["complete", "abort", "error"] as const) {
+          result.addEventListener(event, () => log(`transaction ${id} ${event}`));
+        }
+      }
+      return result;
+    };
+    const get = IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get = function (key) {
+      const request = get.call(this, key);
+      const id = ids.get(this.transaction);
+      if (id !== undefined && this.name === "settings" && key === "currency-configurations") {
+        log(`transaction ${id} config get returned request`);
+        request.addEventListener("success", () => log(`transaction ${id} config get success ${request.result === undefined ? "missing" : "present"}`));
+        request.addEventListener("error", () => log(`transaction ${id} config get error`));
+      }
+      return request;
+    };
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (value, key) {
+      const request = key === undefined ? put.call(this, value) : put.call(this, value, key);
+      const id = ids.get(this.transaction);
+      if (id !== undefined && this.name === "settings" && value?.key === "currency-configurations") {
+        log(`transaction ${id} config put returned request`);
+        request.addEventListener("success", () => log(`transaction ${id} config put success`));
+        request.addEventListener("error", () => log(`transaction ${id} config put error`));
+      }
+      return request;
+    };
+  });
+}
+
 for (const additionalCurrency of [false, true]) test(`five digit denominations and large totals fit on mobile (${additionalCurrency ? "two currencies" : "one currency"})`, async ({ page }) => {
   try {
+    await traceCurrencyTransactions(page);
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto("/onboarding");
     await page.getByLabel("Currency name").fill("Peso");
@@ -324,6 +380,7 @@ for (const additionalCurrency of [false, true]) test(`five digit denominations a
       await page.getByLabel("Denominations (semicolon separated)").nth(1).fill("10; 1");
     }
     await page.getByRole("button", { name: "Save configuration" }).click();
+    console.log(`[currency timing] ${Date.now()} save click returned; count navigation requested`);
     await page.goto("/count/new");
     await page.getByLabel("$20,000 quantity").fill("99999999");
     await logCurrencyDiagnostics(page, "after fill");

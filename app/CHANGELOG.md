@@ -5,7 +5,6 @@
 
 ### Features
 
-* **history:** simplify saved count details ([8a08923](https://github.com/ernesg93/CYNDY-app/commit/8a089232c52dc2c9a953a78fdd1c5368ffd3e6f5))
 * **history:** simplify saved count details ([9271f3c](https://github.com/ernesg93/CYNDY-app/commit/9271f3c759ce4df2a4df512d8ae3ef41988ea99c))
 * show packaged version in header ([6d527bc](https://github.com/ernesg93/CYNDY-app/commit/6d527bcde7b2c99cd50b7bcf13cc5743ba509b0e))
 

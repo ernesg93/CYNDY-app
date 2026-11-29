@@ -20,6 +20,13 @@ async function snapshotLocalData(page: Page) {
   });
 }
 
+async function saveConfigurationAndStartCount(page: Page, afterClick?: () => Promise<void>) {
+  await page.getByRole("button", { name: "Save configuration" }).click();
+  await afterClick?.();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await page.goto("/count/new");
+}
+
 async function configureCountCurrencies(page: Page, firstCurrencyName = "US dollar") {
   await page.goto("/onboarding");
   await page.getByLabel("Currency name").fill(firstCurrencyName);
@@ -33,9 +40,7 @@ async function configureCountCurrencies(page: Page, firstCurrencyName = "US doll
   await page.getByLabel("Symbol").nth(1).fill("€");
   await page.getByLabel("Currency code").nth(1).fill("EUR");
   await page.getByLabel("Denominations (semicolon separated)").nth(1).fill("2; 5");
-  await page.getByRole("button", { name: "Save configuration" }).click();
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
-  await page.goto("/count/new");
+  await saveConfigurationAndStartCount(page);
 }
 
 for (const [locale, heading, action, navigation, history] of [
@@ -242,6 +247,62 @@ test("mobile count rows keep denomination, quantity and subtotal on one line", a
   expect(geometry.overflow).toBe(false);
 });
 
+test("configuration save completes before count navigation when storage is delayed", async ({ page, context }) => {
+  await page.goto("/onboarding");
+  await page.getByLabel("Currency name").fill("Peso");
+  await page.getByLabel("Symbol").fill("$");
+  await page.getByLabel("Currency code").fill("CUP");
+  await page.getByLabel("Denominations (semicolon separated)").fill("20,000; 1");
+
+  const blocker = await context.newPage();
+  await blocker.goto("/onboarding");
+  await blocker.evaluate(async () => {
+    const request = indexedDB.open("cyndy");
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction("settings", "readwrite");
+    const store = transaction.objectStore("settings");
+    (window as any).releaseSaveLock = false;
+    const keepAlive = () => {
+      const get = store.get("currency-configurations");
+      get.onsuccess = () => { if (!(window as any).releaseSaveLock) keepAlive(); };
+    };
+    keepAlive();
+  });
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) {
+      if (args[0]?.key === "currency-configurations") (window as any).saveWriteQueued = true;
+      return put.apply(this, args);
+    };
+  });
+
+  let locked = true;
+  let navigatedWhileLocked = false;
+  const goto = page.goto.bind(page);
+  page.goto = async (...args) => {
+    if (args[0] === "/count/new" && locked) navigatedWhileLocked = true;
+    return goto(...args);
+  };
+  let release: Promise<void> | undefined;
+  await saveConfigurationAndStartCount(page, async () => {
+    await expect.poll(() => page.evaluate(() => (window as any).saveWriteQueued)).toBe(true);
+    // Schedule release after the helper resumes, so an immediate goto is observable.
+    release = new Promise<void>((resolve, reject) => setImmediate(() => {
+      blocker.evaluate(() => { (window as any).releaseSaveLock = true; }).then(() => {
+        locked = false;
+        resolve();
+      }, reject);
+    }));
+  });
+  await release;
+  expect(navigatedWhileLocked).toBe(false);
+  await expect(page.getByRole("group", { name: "Peso (CUP)" })).toBeVisible();
+  await expect(page.getByLabel("$20,000 quantity")).toBeVisible();
+});
+
 for (const width of [320, 360, 375, 390]) {
   test(`grouped denomination and row values remain visible at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
@@ -250,8 +311,7 @@ for (const width of [320, 360, 375, 390]) {
     await page.getByLabel("Symbol").fill("$");
     await page.getByLabel("Currency code").fill("CUP");
     await page.getByLabel("Denominations (semicolon separated)").fill("20,000; 1");
-    await page.getByRole("button", { name: "Save configuration" }).click();
-    await page.goto("/count/new");
+    await saveConfigurationAndStartCount(page);
     const input = page.getByLabel("$20,000 quantity");
     await input.fill("99999999");
     const geometry = await input.locator("..").evaluate((row) => {
@@ -300,8 +360,7 @@ for (const additionalCurrency of [false, true]) test(`five digit denominations a
     await page.getByLabel("Currency code").nth(1).fill("USD");
     await page.getByLabel("Denominations (semicolon separated)").nth(1).fill("10; 1");
   }
-  await page.getByRole("button", { name: "Save configuration" }).click();
-  await page.goto("/count/new");
+  await saveConfigurationAndStartCount(page);
   await page.getByLabel("$20,000 quantity").fill("99999999");
   const geometry = await page.getByRole("group", { name: "Peso (CUP)" }).evaluate((fieldset) => {
     const label = fieldset.querySelector<HTMLElement>(".denomination-value")!;
@@ -341,8 +400,7 @@ test("ledger rows align numeric values and accommodate extreme subtotals on mobi
   await page.getByLabel("Symbol").fill("$");
   await page.getByLabel("Currency code").fill("CUP");
   await page.getByLabel("Denominations (semicolon separated)").fill("20,000; 1");
-  await page.getByRole("button", { name: "Save configuration" }).click();
-  await page.goto("/count/new");
+  await saveConfigurationAndStartCount(page);
   const input = page.getByLabel("$20,000 quantity");
   await input.fill("99999999");
   await expect(input).toHaveValue("99,999,999");

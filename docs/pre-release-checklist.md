@@ -25,6 +25,14 @@ Complete these user-owned settings before the first public release. The reposito
 
 Validated on 2026-10-15: `https://cyndy-app.pages.dev` deploys from GitHub `main` with root `app`, build command `npm run build`, and output `dist`. The Pages project has no environment variables, Functions, Workers, bindings, deployment tokens, or vendor storage. Direct HTTPS requests to `/history` and an unknown client route returned `200` and rendered the expected SPA views.
 
+## Prepared-release migration gate
+
+- [ ] Obtain separate authorization before changing automation or PR #83; the local configuration does not disable the current remote workflow.
+- [ ] Keep `RELEASE_PLEASE_ENABLED` false and PR #83 intact; reconcile #83, branch history, manifest, existing tags and the next proposed version before enabling preparation.
+- [ ] Verify the preparation branch protection, installed workflow, and CI and CodeQL on its PRs. Confirm `main` remains the Cloudflare production branch.
+- [ ] Obtain separate authorization before enabling the distinct `RELEASE_PREPARATION_ENABLED` opt-in. This proposal-only workflow is configured not to publish GitHub Releases or create release tags; its production operation has not been verified.
+- [ ] Decide and authorize a later publication path separately; it is not yet implemented. Separately review and authorize promotion of the exact prepared tree to `main`. See [migration and promotion steps](release-operation.md#prepared-release-transition-not-yet-activated).
+
 ## Release evidence
 
 - [x] Record the required status-check names: `Unit, build and browser tests` and `CodeQL` (confirmed 2026-11-18).

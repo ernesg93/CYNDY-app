@@ -1,12 +1,27 @@
 name: Release Please
 on:
   push:
-    branches: [main]
+    branches: [release-preparation]
   workflow_dispatch:
+    inputs:
+      operation:
+        description: Choose proposal generation or explicit publication
+        type: choice
+        options: [prepare, publish]
+        default: prepare
+      version:
+        description: Prepared version, required for publication
+        type: string
+      commit:
+        description: Exact preparation merge commit, required for publication
+        type: string
+      pr:
+        description: Merged release pull request number, required for publication
+        type: string
 permissions: {}
 jobs:
   release:
-    if: ${{ vars.RELEASE_PLEASE_ENABLED == 'true' }}
+    if: ${{ vars.RELEASE_PREPARATION_ENABLED == 'true' && github.ref == 'refs/heads/release-preparation' && inputs.operation != 'publish' }}
     runs-on: ubuntu-latest
     steps:
       - name: Create GitHub App installation token
@@ -22,4 +37,29 @@ jobs:
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         with:
           token: ${{ steps.app-token.outputs.token }}
-          skip-github-release: false
+          target-branch: release-preparation
+          skip-github-release: true
+  publish:
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release-preparation' && inputs.operation == 'publish' && vars.RELEASE_PUBLICATION_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+      checks: read
+      statuses: read
+      actions: read
+    concurrency:
+      group: prepared-release-publication
+      cancel-in-progress: false
+    steps:
+      - name: Check out the dispatched commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Publish reviewed prepared release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_COMMIT: ${{ inputs.commit }}
+          RELEASE_PR: ${{ inputs.pr }}
+        run: python3 scripts/publish_prepared_release.py --version "$RELEASE_VERSION" --commit "$RELEASE_COMMIT" --pr "$RELEASE_PR"

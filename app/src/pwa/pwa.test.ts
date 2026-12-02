@@ -15,15 +15,23 @@ describe("PWA install metadata", () => {
       start_url: "/",
       scope: "/",
       display: "standalone",
-      theme_color: "#16211a",
-      background_color: "#f2f5ef",
+      theme_color: "#17566d",
+      background_color: "#f8f4eb",
     });
     expect(manifest.icons).toEqual([
       expect.objectContaining({ src: "/icons/cyndy-192.svg", sizes: "192x192" }),
       expect.objectContaining({ src: "/icons/cyndy-512.svg", sizes: "512x512" }),
     ]);
 
+    for (const size of [192, 512]) {
+      const icon = new DOMParser().parseFromString(readText(`../../public/icons/cyndy-${size}.svg`), "image/svg+xml");
+      expect(icon.documentElement.getAttribute("aria-label")).toBe("CYNDY");
+      expect(icon.querySelector("rect")?.getAttribute("fill")).toBe("#17566d");
+      expect(icon.querySelector("path")?.getAttribute("d")).toBe("M19 17 L50 51 L81 17 M50 51 V84");
+    }
+
     const index = readText("../../index.html");
+    expect(index).toContain('<meta name="theme-color" content="#17566d" />');
     expect(index).toContain('rel="manifest" href="/manifest.webmanifest"');
     expect(index).toContain('id="offline-ready" role="status" hidden');
   });

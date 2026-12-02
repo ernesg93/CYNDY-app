@@ -11,13 +11,13 @@
   "background_color": "#f8f4eb",
   "icons": [
     {
-      "src": "/icons/cyndy-192.svg",
+      "src": "/icons/cyndy-192-v2.svg",
       "sizes": "192x192",
       "type": "image/svg+xml",
       "purpose": "any maskable"
     },
     {
-      "src": "/icons/cyndy-512.svg",
+      "src": "/icons/cyndy-512-v2.svg",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"

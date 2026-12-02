@@ -12,6 +12,7 @@ describe("PWA install metadata", () => {
     expect(manifest).toMatchObject({
       name: "CYNDY",
       short_name: "CYNDY",
+      id: "/",
       start_url: "/",
       scope: "/",
       display: "standalone",
@@ -19,12 +20,15 @@ describe("PWA install metadata", () => {
       background_color: "#f8f4eb",
     });
     expect(manifest.icons).toEqual([
-      expect.objectContaining({ src: "/icons/cyndy-192.svg", sizes: "192x192" }),
-      expect.objectContaining({ src: "/icons/cyndy-512.svg", sizes: "512x512" }),
+      expect.objectContaining({ src: "/icons/cyndy-192-v2.svg", sizes: "192x192" }),
+      expect.objectContaining({ src: "/icons/cyndy-512-v2.svg", sizes: "512x512" }),
     ]);
 
     for (const size of [192, 512]) {
-      const icon = new DOMParser().parseFromString(readText(`../../public/icons/cyndy-${size}.svg`), "image/svg+xml");
+      const oldIcon = readText(`../../public/icons/cyndy-${size}.svg`);
+      const newIcon = readText(`../../public/icons/cyndy-${size}-v2.svg`);
+      expect(newIcon).toBe(oldIcon);
+      const icon = new DOMParser().parseFromString(newIcon, "image/svg+xml");
       expect(icon.documentElement.getAttribute("aria-label")).toBe("CYNDY");
       expect(icon.querySelector("rect")?.getAttribute("fill")).toBe("#17566d");
       expect(icon.querySelector("path")?.getAttribute("d")).toBe("M19 17 L50 51 L81 17 M50 51 V84");
@@ -88,6 +92,15 @@ describe("offline shell registration", () => {
 });
 
 describe("service worker boundaries", () => {
+  it("precaches and revisions both legacy and versioned icons", () => {
+    const config = readText("../../vite.config.ts");
+    for (const size of [192, 512]) {
+      for (const suffix of ["", "-v2"]) {
+        expect(config).toContain(`["/icons/cyndy-${size}${suffix}.svg", "./public/icons/cyndy-${size}${suffix}.svg"]`);
+      }
+    }
+  });
+
   it("generates the worker after Vite emits the final index", () => {
     const config = readText("../../vite.config.ts");
 

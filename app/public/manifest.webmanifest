@@ -7,8 +7,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "theme_color": "#16211a",
-  "background_color": "#f2f5ef",
+  "theme_color": "#17566d",
+  "background_color": "#f8f4eb",
   "icons": [
     {
       "src": "/icons/cyndy-192.svg",

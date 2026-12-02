@@ -15,8 +15,8 @@ describe("PWA install metadata", () => {
       start_url: "/",
       scope: "/",
       display: "standalone",
-      theme_color: "#16211a",
-      background_color: "#f2f5ef",
+      theme_color: "#17566d",
+      background_color: "#f8f4eb",
     });
     expect(manifest.icons).toEqual([
       expect.objectContaining({ src: "/icons/cyndy-192.svg", sizes: "192x192" }),
@@ -31,6 +31,7 @@ describe("PWA install metadata", () => {
     }
 
     const index = readText("../../index.html");
+    expect(index).toContain('<meta name="theme-color" content="#17566d" />');
     expect(index).toContain('rel="manifest" href="/manifest.webmanifest"');
     expect(index).toContain('id="offline-ready" role="status" hidden');
   });

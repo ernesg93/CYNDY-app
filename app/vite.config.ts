@@ -15,6 +15,8 @@ function offlineShellPlugin(): Plugin {
           ["/manifest.webmanifest", "./public/manifest.webmanifest"],
           ["/icons/cyndy-192.svg", "./public/icons/cyndy-192.svg"],
           ["/icons/cyndy-512.svg", "./public/icons/cyndy-512.svg"],
+          ["/icons/cyndy-192-v2.svg", "./public/icons/cyndy-192-v2.svg"],
+          ["/icons/cyndy-512-v2.svg", "./public/icons/cyndy-512-v2.svg"],
         ] as const;
         const shellUrls = [...new Set([
           "/",

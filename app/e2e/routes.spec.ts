@@ -148,8 +148,8 @@ test("mobile header keeps controls on one row with readable dark colors", async 
   expect(boxes[1]!.x + boxes[1]!.width).toBeLessThanOrEqual(boxes[2]!.x);
   const home = header.locator(".home-control");
   const brand = header.locator(".brand");
-  await expect(home).toHaveCSS("color", "rgb(247, 237, 224)");
-  await expect(brand).toHaveCSS("color", "rgb(255, 185, 172)");
+  await expect(home).toHaveCSS("color", "rgb(245, 240, 229)");
+  await expect(brand).toHaveCSS("color", "rgb(158, 213, 224)");
   for (const [element, background] of [[home, home], [brand, header]] as const) {
     const foregroundColor = await element.evaluate((node) => getComputedStyle(node).color);
     const backgroundColor = await background.evaluate((node) => getComputedStyle(node).backgroundColor);
@@ -170,6 +170,14 @@ function contrastRatio(foreground: string, background: string) {
 }
 
 for (const theme of ["light", "dark"] as const) {
+  test(`onboarding fields use the selected palette in ${theme}`, async ({ page }) => {
+    await page.addInitScript((value) => localStorage.setItem("cyndy.theme", value), theme);
+    await page.goto("/onboarding");
+    const field = page.locator(".field input").first();
+    await expect(field).toHaveCSS("color", theme === "light" ? "rgb(25, 45, 60)" : "rgb(245, 240, 229)");
+    await expect(field).toHaveCSS("background-color", theme === "light" ? "rgb(255, 253, 248)" : "rgb(37, 54, 66)");
+  });
+
   test(`offline-ready status uses readable ledger colors in ${theme}`, async ({ page }) => {
     await page.addInitScript((value) => localStorage.setItem("cyndy.theme", value), theme);
     await page.goto("/");
@@ -177,8 +185,8 @@ for (const theme of ["light", "dark"] as const) {
     await expect(status).toBeVisible();
     await expect(status).toHaveAttribute("role", "status");
     await expect(status).toContainText("Offline access is ready.");
-    const color = theme === "light" ? "rgb(41, 39, 33)" : "rgb(247, 237, 224)";
-    const background = theme === "light" ? "rgb(255, 253, 248)" : "rgb(48, 42, 37)";
+    const color = theme === "light" ? "rgb(25, 45, 60)" : "rgb(245, 240, 229)";
+    const background = theme === "light" ? "rgb(255, 253, 248)" : "rgb(37, 54, 66)";
     await expect(status).toHaveCSS("color", color);
     await expect(status).toHaveCSS("background-color", background);
     expect(contrastRatio(color, background)).toBeGreaterThanOrEqual(4.5);
@@ -189,8 +197,8 @@ for (const theme of ["light", "dark"] as const) {
     await page.goto("/history");
     await expect(page.getByRole("heading", { name: "No saved counts yet" })).toBeVisible();
     const symbol = page.locator(".history-empty-symbol");
-    const color = theme === "light" ? "rgb(132, 56, 53)" : "rgb(255, 185, 172)";
-    const background = theme === "light" ? "rgb(255, 253, 248)" : "rgb(48, 42, 37)";
+    const color = theme === "light" ? "rgb(23, 86, 109)" : "rgb(158, 213, 224)";
+    const background = theme === "light" ? "rgb(255, 253, 248)" : "rgb(37, 54, 66)";
     await expect(symbol).toHaveCSS("color", color);
     await expect(symbol).toHaveCSS("background-color", background);
     expect(contrastRatio(color, background)).toBeGreaterThanOrEqual(4.5);
@@ -198,7 +206,7 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
-test("Libro de caja surfaces retain the approved mobile palette on dashboard, history and settings", async ({ page }) => {
+test("Ledger surfaces retain the ink-blue mobile palette on dashboard, history and settings", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await configureCountCurrencies(page);
   await page.getByLabel("Count title").fill("Morning cash");
@@ -212,7 +220,7 @@ test("Libro de caja surfaces retain the approved mobile palette on dashboard, hi
     for (const [path, heading] of [["/", "Dashboard"], ["/history", "History"], ["/settings", "Settings"]]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
-      await expect(page.locator(".card")).toHaveCSS("background-color", theme === "light" ? "rgb(251, 247, 239)" : "rgb(33, 30, 27)");
+      await expect(page.locator(".card")).toHaveCSS("background-color", theme === "light" ? "rgb(248, 244, 235)" : "rgb(21, 31, 40)");
       await expect(page.locator(".app-header")).toHaveCSS("border-bottom-style", "double");
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       if (path === "/") {
@@ -224,7 +232,7 @@ test("Libro de caja surfaces retain the approved mobile palette on dashboard, hi
         await expect(page.locator(".history-record-card")).toHaveCSS("border-bottom-style", "solid");
       } else {
         await expect(page.locator(".settings-page fieldset")).toHaveCount(2);
-        await expect(page.locator(".settings-page fieldset").first()).toHaveCSS("background-color", theme === "light" ? "rgb(255, 253, 248)" : "rgb(48, 42, 37)");
+        await expect(page.locator(".settings-page fieldset").first()).toHaveCSS("background-color", theme === "light" ? "rgb(255, 253, 248)" : "rgb(37, 54, 66)");
       }
     }
   }
@@ -413,7 +421,7 @@ test("ledger rows align numeric values and accommodate extreme subtotals on mobi
   await expect(input).toHaveCSS("text-align", "center");
   await expect(row.locator(".denomination-value")).toHaveCSS("justify-content", "center");
   await expect(row.locator(".denomination-subtotal")).toHaveCSS("justify-content", "center");
-  await expect(row.locator(".denomination-value")).toHaveCSS("background-color", "rgb(48, 42, 37)");
+  await expect(row.locator(".denomination-value")).toHaveCSS("background-color", "rgb(37, 54, 66)");
   const fit = await row.evaluate((node) => [...node.querySelectorAll<HTMLElement>(".denomination-value, input, .denomination-subtotal")].every((item) => item.scrollWidth <= item.clientWidth && item.scrollHeight <= item.clientHeight));
   expect(fit).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

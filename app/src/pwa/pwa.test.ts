@@ -26,7 +26,7 @@ describe("PWA install metadata", () => {
     for (const size of [192, 512]) {
       const icon = new DOMParser().parseFromString(readText(`../../public/icons/cyndy-${size}.svg`), "image/svg+xml");
       expect(icon.documentElement.getAttribute("aria-label")).toBe("CYNDY");
-      expect(icon.querySelector("rect")?.getAttribute("fill")).toBe("#843835");
+      expect(icon.querySelector("rect")?.getAttribute("fill")).toBe("#17566d");
       expect(icon.querySelector("path")?.getAttribute("d")).toBe("M19 17 L50 51 L81 17 M50 51 V84");
     }
 

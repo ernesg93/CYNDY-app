@@ -5,7 +5,6 @@
 
 ### Features
 
-* apply CYNDY visual identity ([32caf12](https://github.com/ernesg93/CYNDY-app/commit/32caf121d03e20f20ca5fc6f3d33f0bad31ebad9))
 * refresh CYNDY identity and color palette ([7abec47](https://github.com/ernesg93/CYNDY-app/commit/7abec47d818cea4d31a9d6ae1f23080c493aa4de))
 
 

@@ -22,6 +22,7 @@ it("shows the packaged version beside CYNDY offline while preserving header cont
   render(<ApplicationRoutes repository={repository} />);
   const brand = await screen.findByRole("link", { name: "CYNDY home", description: `v${version}` });
   expect(brand.getAttribute("href")).toBe("/");
+  expect(brand.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(1);
   expect(brand.textContent).toContain(`CYNDY v${version}`);
   expect(fetchSpy).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Change language" }));

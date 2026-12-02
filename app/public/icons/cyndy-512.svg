@@ -1,4 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="CYNDY">
-  <rect width="512" height="512" rx="102" fill="#16211a" />
-  <path d="M365 155c-29-32-67-48-112-48-83 0-147 64-147 149s64 149 147 149c45 0 83-16 112-48l-45-45c-19 19-40 27-67 27-45 0-77-35-77-83s32-83 77-83c27 0 48 8 67 27z" fill="#f2f5ef" />
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 100 100" role="img" aria-label="CYNDY">
+  <rect width="100" height="100" rx="22" fill="#17566d" />
+  <g transform="translate(14 14) scale(.72)" fill="none" stroke="#fff">
+    <path d="M19 17 L50 51 L81 17 M50 51 V84" stroke-width="10" stroke-linecap="square" />
+    <path d="M21 68 V83 M33 68 V83 M67 68 V83 M79 68 V83" stroke-width="7" />
+  </g>
 </svg>

@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0](https://github.com/ernesg93/CYNDY-app/compare/v0.2.0...v0.3.0) (2026-12-02)
+
+
+### Features
+
+* refresh CYNDY identity and color palette ([7abec47](https://github.com/ernesg93/CYNDY-app/commit/7abec47d818cea4d31a9d6ae1f23080c493aa4de))
+
+
+### Bug Fixes
+
+* align PWA theme with blue palette ([c3ba0fc](https://github.com/ernesg93/CYNDY-app/commit/c3ba0fcccceb957f7d4358742fecda3a9a79a3d9))
+
 ## [0.2.0](https://github.com/ernesg93/CYNDY-app/compare/v0.1.0...v0.2.0) (2026-11-29)
 
 

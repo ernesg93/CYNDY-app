@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.1](https://github.com/ernesg93/CYNDY-app/compare/v0.3.0...v0.3.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **pwa:** refresh installed icon URLs ([3f971e0](https://github.com/ernesg93/CYNDY-app/commit/3f971e06b7858f66f67fb551780afc2abfcc364d))
+* **pwa:** refresh installed icon URLs ([8996afd](https://github.com/ernesg93/CYNDY-app/commit/8996afd99ffed5cf208d040a22d4094b525cb7fa))
+
 ## [0.3.0](https://github.com/ernesg93/CYNDY-app/compare/v0.2.0...v0.3.0) (2026-12-02)
 
 

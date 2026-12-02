@@ -247,7 +247,6 @@ button.secondary {
 :root[data-theme="dark"] .app-header .brand,
 :root[data-theme="dark"] .app-header .home-control { color:#f3f7f4; }
 :root[data-theme="light"] .brand { color:#16211a; }
-.brand span { display:grid; width:28px; height:28px; place-items:center; border-radius:50%; background:#8ce5ca; color:#07221a; }
 .header-actions { display:flex; gap:8px; grid-column:3; }
 .header-control { display:grid; width:44px; height:44px; place-items:center; border:1px solid #43554f; border-radius:12px; color:inherit; background:#22312e; text-decoration:none; }
 :root[data-theme="light"] .header-control { color:#16211a; background:#edf4f0; border-color:#c7d2c8; }
@@ -348,8 +347,10 @@ button.secondary {
 :root, :root[data-theme="dark"], :root[data-theme="dark"] body { color:var(--ink); background:var(--paper); }
 body { font-family:Georgia, "Times New Roman", serif; }
 .app-header, :root[data-theme="light"] .app-header { background:var(--paper); border-bottom:3px double var(--ink); }
-.app-header .brand, :root[data-theme="light"] .app-header .brand, :root[data-theme="dark"] .app-header .brand { color:var(--red); font-family:system-ui,sans-serif; letter-spacing:.12em; }
-.brand span { background:transparent; color:var(--red); border:2px solid currentColor; border-radius:4px; }
+.app-header .brand, :root[data-theme="light"] .app-header .brand, :root[data-theme="dark"] .app-header .brand { color:var(--red); font-family:Georgia,"Times New Roman",serif; letter-spacing:.045em; }
+.brand-letter { position:relative; display:inline-block; width:1.05em; color:transparent; }
+.brand-letter svg { position:absolute; inset:0; width:100%; height:1.05em; color:var(--red); }
+.brand small { font-size:.75em; }
 .header-control, :root[data-theme="light"] .header-control, :root[data-theme="dark"] .app-header .home-control { color:var(--ink); background:var(--sheet); border:1px solid var(--rule); border-radius:0; }
 .bottom-nav, :root[data-theme="light"] .bottom-nav { background:var(--paper); border-color:var(--rule); font-family:system-ui,sans-serif; }
 .bottom-nav a, :root[data-theme="light"] .bottom-nav a { color:var(--muted); }
@@ -448,6 +449,5 @@ button, .button { border:1px solid var(--red); border-radius:0; background:var(-
 @media (max-width: 24rem) {
   .app-header .brand { gap: 2px; }
   :root[data-theme] .app-header .brand { letter-spacing: 0; }
-  .app-header .brand span { width: 16px; height: 16px; font-size: 0.75em; }
   .app-header .brand small { font-size: 0.75em; }
 }

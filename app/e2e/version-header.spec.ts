@@ -14,6 +14,16 @@ for (const width of [320, 360]) {
     const actions = header.locator(".header-actions");
     await expect(brand.locator("small")).toHaveText(`v${version}`);
     await expect(brand.locator("small")).toBeVisible();
+    expect(await brand.locator(".brand-letter").evaluate((element) => {
+      const letter = element.getBoundingClientRect();
+      const mark = element.querySelector("svg")!.getBoundingClientRect();
+      return mark.left >= letter.left && mark.right <= letter.right;
+    })).toBe(true);
+    expect(await brand.evaluate((element) => {
+      const version = element.querySelector("small")!;
+      const name = element.querySelector(".brand-name")!;
+      return parseFloat(getComputedStyle(version).fontSize) < parseFloat(getComputedStyle(name).fontSize);
+    })).toBe(true);
     const [headerBox, homeBox, brandBox, actionsBox] = await Promise.all([
       header.boundingBox(), home.boundingBox(), brand.boundingBox(), actions.boundingBox(),
     ]);
